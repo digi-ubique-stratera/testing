@@ -1,0 +1,68 @@
+# ─── Testing Framework Manifest ───────────────────────────────────────────────
+# Fill this out per-repo to configure the test framework.
+# The CI pipeline reads this file — the workflow YAML never changes between repos.
+# ──────────────────────────────────────────────────────────────────────────────
+
+project:
+  name: stratera-digital-hub
+  framework: nextjs          # nextjs | vite | express | fastapi | generic
+  language: typescript       # typescript | javascript | python
+  package_manager: npm       # npm | pnpm | yarn | pip
+
+test_targets:
+  base_url: http://localhost:3000
+  staging_url: ${STAGING_URL}
+  production_url: ${PRODUCTION_URL}
+
+layers:
+  unit:
+    enabled: true
+    runner: jest
+    coverage_threshold: 70
+    paths:
+      - components/**
+      - hooks/**
+      - lib/**
+
+  integration:
+    enabled: true
+    runner: jest
+    paths:
+      - app/api/**
+
+  e2e:
+    enabled: true
+    runner: playwright
+    browsers: [chromium, firefox, webkit]
+    critical_flows:
+      - name: dashboard-load
+        entry: /
+        assertions:
+          - title_contains: Stratera
+          - element_visible: '.hub-navigation'
+      - name: factory-setup
+        entry: /masters/factory-setup
+        assertions:
+          - no_console_errors: true
+          - element_visible: h1
+
+  performance:
+    enabled: true
+    runner: k6
+    ci_smoke:
+      vus: 5
+      duration: 30s
+      p95_threshold_ms: 3000
+    nightly:
+      stages: moderate
+      schedule: '0 3 * * *'
+
+ci:
+  provider: github_actions
+  node_version: '20'
+  timeout_minutes:
+    lint: 5
+    unit: 10
+    e2e: 15
+    perf: 5
+  cancel_in_progress: true
